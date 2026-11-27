@@ -56,7 +56,7 @@ KNOWN LIMITATIONS
 
 import pandas as pd
 
-ANG_COLUMNS = ["phi1", "PHI","phi2","x","y","IQ","CI", "Phase", "SEM","fit"]
+ANG_COLUMNS = ["phi1", "PHI","phi2","x","y","IQ","CI", "phase", "SEM","fit"]
 
 def read_ang_header(file_path):
     """Return the header lines of an .ang file, without the leading '#'."""
