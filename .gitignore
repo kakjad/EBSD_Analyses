@@ -221,3 +221,23 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# ---------------------------------------------------------------------------
+# EBSD_Analyses: never commit measurement data or results (not public yet)
+# ---------------------------------------------------------------------------
+# outputs written by main.py and the analysis modules
+results/
+# raw / exported orientation data, in any folder
+*.bcf
+*.ang
+*.ctf
+*.oim
+*.h5
+*.hdf5
+*.edaxh5
+*.h5oina
+*.osc
+*.cpr
+*.crc
+# a local data folder, if you keep one next to the code
+data/
