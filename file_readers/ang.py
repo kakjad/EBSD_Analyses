@@ -1,4 +1,5 @@
 """
+
 An .ang file has two parts:
 - a header: every line starts with "#" (phase, lattice parameters,
   step size, grid type, and the list of columns)
@@ -7,6 +8,21 @@ An .ang file has two parts:
 .ang already follows this package's standard table (OIM conventions,
 see file_readers/__init__.py), so no unit conversion is needed here.
 
+read_ang() checks each file before trusting it:
+- the grid must be square (SqrGrid)
+- the number of data columns must match the header's column list
+- the number of points must match the header's grid size
+
+It stores the scan's description in data.attrs: grid type, step sizes,
+grid size, phases (name, formula, symmetry, lattice constants), the
+source file and the format.
+
+KNOWN LIMITATIONS:
+- Hexagonal grids (HexGrid) are refused, not converted. None of the
+  current data uses them; add a conversion if that changes.
+- Files without a COLUMN_NOTES block fall back to the 10 columns in
+  ANG_COLUMNS. If such a file has a different number of columns, it
+  is refused.
 """
 
 import pandas as pd
@@ -58,6 +74,30 @@ def parse_column_names(header_lines):
             names.append(OIM_TO_STANDARD.get(name, name))
     return names
 
+def parse_phases(header_lines):
+    """Phases from the header: {phase number: {name, formula, symmetry, lattice_constants}}."""
+    phases = {}
+    current = None
+    for line in header_lines:
+        parts = line.split()
+        if not parts:
+            continue
+        key = parts[0]
+        if key == "Phase" and len(parts) == 2:
+            current = int(parts[1])
+            phases[current] = {}
+        elif current is None:
+            continue
+        elif key == "MaterialName":
+            phases[current]["name"] = " ".join(parts[1:])
+        elif key == "Formula":
+            phases[current]["formula"] = " ".join(parts[1:])
+        elif key == "Symmetry":
+            phases[current]["symmetry"] = int(parts[1])
+        elif key == "LatticeConstants":
+            phases[current]["lattice_constants"] = [float(v) for v in parts[1:7]]
+    return phases
+
 def read_ang(file_path):
     """
     Read an .ang file into the standard table.
@@ -97,5 +137,10 @@ def read_ang(file_path):
             f"{file_path}: found {len(data)} points, but the header describes "
             f"{grid['ncols_odd']} x {grid['nrows']} = {expected_points}."
         )
+    # Keep the scan's description with the data, for later analysis steps
+    data.attrs.update(grid)
+    data.attrs["source_file"] = str(file_path)
+    data.attrs["format"] = "EDAX OIM .ang"
+    data.attrs["phases"] = parse_phases(header)
 
     return data
