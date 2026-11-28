@@ -34,6 +34,8 @@ the one you need.
 |---|---|
 | Bruker Esprit `.bcf` | `file_readers/bruker_bcf.py` (reads the orientations directly from the binary file; verified against Esprit's own exports) |
 | EDAX/TSL OIM `.ang`, square and hexagonal grids, single- and multiphase | `file_readers/ang.py` |
+| Bruker Esprit HDF5 export `.h5` / `.hdf5` | `file_readers/h5.py` (gives the same table as the `.bcf` of the same scan) |
+| EDAX APEX project `.edaxh5` (many maps per file) | `file_readers/h5.py` (pick a map with `H5_MAP_NAME`; gives the same table as the `.ang` exported from it) |
 
 **NanoMegas ASTAR (PED) `.ang` exports are not read here.** They store x, y in
 nm and have no step size in the header, so `read_ang` stops with a message
@@ -41,7 +43,7 @@ instead of reading them 1000× too large. Read them with `read_ang` from the
 sister repo TEM_Analyses: it returns the same table (x, y in µm), so every
 analysis here works on it.
 
-HDF5 formats (Bruker `.h5`, EDAX `.edaxh5`, Oxford `.h5oina`) are planned.
+Oxford `.h5oina` and older EDAX `.h5` files are not read yet.
 
 ## Installation
 

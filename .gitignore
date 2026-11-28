@@ -233,6 +233,7 @@ results/
 *.ctf
 *.oim
 *.h5
+*.hd5
 *.hdf5
 *.edaxh5
 *.h5oina

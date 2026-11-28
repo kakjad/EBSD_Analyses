@@ -6,3 +6,4 @@ pandas>=2.0              # tested 3.1.1
 matplotlib>=3.8          # tested 3.11.2
 orix>=0.15               # tested 0.15.0: crystal symmetry and IPF colours
 rosettasciio==0.16.0     # opens Bruker .bcf containers; pinned because the .bcf reader uses its internal part
+h5py>=3.8                # tested 3.16.0: opens HDF5 files (Bruker .h5/.hdf5, EDAX .edaxh5)

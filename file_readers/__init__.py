@@ -3,7 +3,7 @@ file_readers: open EBSD/TKD orientation maps from different vendors' files.
 
     from file_readers.ang import read_ang            # EDAX/TSL OIM .ang (ASTAR PED .ang: use TEM_Analyses)
     from file_readers.bruker_bcf import read_bcf     # Bruker Esprit .bcf
-    (planned: HDF5 readers for Bruker .h5 and EDAX .edaxh5)
+    from file_readers.h5 import read_h5              # Bruker .h5/.hdf5 and EDAX .edaxh5 (HDF5)
 
 Every reader returns a pandas DataFrame, one row per map point, in map order
 (row by row), with:

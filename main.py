@@ -22,11 +22,13 @@ from pathlib import Path
 # ==============================================================================
 # SETTINGS
 # ==============================================================================
-DATA_FILE = Path(r"C:\path\to\your\scan.bcf")   # .bcf (Bruker Esprit) or .ang (EDAX/TSL OIM; not ASTAR, see README)
+DATA_FILE = Path(r"C:\path\to\your\scan.bcf")   # .bcf, .h5/.hdf5 (Bruker Esprit), .ang (EDAX/TSL OIM; not ASTAR,
+                                                  # see README) or .edaxh5 (EDAX APEX project)
+H5_MAP_NAME = None           # .edaxh5 / .h5 files holding several maps: which one (main.py lists them if None)
 OUTPUT_DIR = Path("results")                      # a subfolder named after the scan is made inside
 
 STRUCTURE = "fcc"            # "fcc" (Cu, Ni, Al, Ag, Au) or "bcc" (W, Fe, Mo, Nb): needed for GND
-MIN_CI = 0.1                 # .ang files only: points with CI below this are "not indexed"
+MIN_CI = 0.1                 # EDAX (.ang, .edaxh5) only: points with CI below this are "not indexed"
 
 GRAIN_THRESHOLD_DEG = 15.0   # neighbours misoriented by more than this belong to different grains
 MIN_GRAIN_POINTS = 10        # smaller regions are not counted as grains (use ~1000 for single-crystal beams)
@@ -80,6 +82,7 @@ import pandas as pd
 
 from file_readers.ang import read_ang
 from file_readers.bruker_bcf import read_bcf
+from file_readers.h5 import read_h5
 from quality.quality_map import available_quality_columns, save_quality_map
 from ipf.ipf_map import save_ipf_map, save_ipf_key
 from kam.kam_map import kam_map, save_kam_map
@@ -115,7 +118,9 @@ def load_scan(path):
         return read_bcf(path)
     if suffix == ".ang":
         return read_ang(path, min_ci=MIN_CI)
-    raise ValueError(f"Don't know how to read '{suffix}' files yet. Supported: .bcf, .ang")
+    if suffix in (".h5", ".hdf5", ".hd5", ".edaxh5"):
+        return read_h5(path, map_name=H5_MAP_NAME, min_ci=MIN_CI)
+    raise ValueError(f"Don't know how to read '{suffix}' files yet. Supported: .bcf, .ang, .h5, .hdf5, .edaxh5")
 
 
 def main():

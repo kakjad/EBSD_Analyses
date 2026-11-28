@@ -163,6 +163,21 @@ def parse_phases(header_lines):
             phases[current]["lattice_constants"] = [float(v) for v in parts[1:7]]
     return phases
 
+def oim_phase_numbers(stored, phases, file_path=""):
+    """OIM's stored phase numbers -> core phase numbers (1 = first phase, 0 = none), following
+    OIM's rule: "0 for single phase, starting at 1 for multiphase, -1 for non-indexed".
+    Also used by the EDAX .edaxh5 reader (file_readers/h5.py)."""
+    stored = np.asarray(stored)
+    if len(phases) == 1:
+        phase = np.where(stored >= 0, stored + 1, 0)        # 0 -> 1 = the phase, -1 -> 0 = none
+    else:
+        phase = np.where(stored >= 1, stored, 0)            # 1, 2, ... kept; 0 and -1 -> none
+    unknown = sorted(set(np.unique(phase).tolist()) - set(phases) - {0})
+    if unknown:
+        raise ValueError(f"{file_path}: phase numbers {unknown} in the data are not in the header {sorted(phases)}.")
+    return phase
+
+
 def pad_hex_rows(data, grid):
     """Hexagonal grid: pad the shorter rows with one empty point at the end so that every
     row has the same number of points (see HEXAGONAL GRIDS at the top of this file)."""
@@ -242,13 +257,7 @@ def read_ang(file_path, min_ci=0.1):
 
     # Check 5: every phase number in the data must be in the header (OIM's rule, see the top of this file)
     phases = parse_phases(header)
-    if len(phases) == 1:
-        data["phase"] = np.where(data["phase"] >= 0, data["phase"] + 1, 0)   # 0 -> 1 = the phase, -1 -> 0 = none
-    else:
-        data["phase"] = np.where(data["phase"] >= 1, data["phase"], 0)       # 1, 2, ... kept; 0 and -1 -> none
-    unknown = sorted(set(np.unique(data["phase"])) - set(phases) - {0})
-    if unknown:
-        raise ValueError(f"{file_path}: phase numbers {unknown} in the data are not in the header {sorted(phases)}.")
+    data["phase"] = oim_phase_numbers(data["phase"].to_numpy(), phases, file_path)
 
     # Core columns, the same in every reader of this package
     data["indexed"] = (data["CI"] >= min_ci) & (data["phase"] > 0)
