@@ -32,10 +32,10 @@ the one you need.
 
 | Format | Reader |
 |---|---|
-| Bruker Esprit `.bcf` | `file_readers/bruker_bcf.py` (reads the orientations directly from the binary file; verified against Esprit's own exports) |
-| EDAX/TSL OIM `.ang`, square and hexagonal grids, single- and multiphase | `file_readers/ang.py` |
-| Bruker Esprit HDF5 export `.h5` / `.hdf5` | `file_readers/h5.py` (gives the same table as the `.bcf` of the same scan) |
-| EDAX APEX project `.edaxh5` (many maps per file) | `file_readers/h5.py` (pick a map with `H5_MAP_NAME`; gives the same table as the `.ang` exported from it) |
+| Bruker Esprit `.bcf` | `ebsd_analyses/file_readers/bruker_bcf.py` (reads the orientations directly from the binary file; verified against Esprit's own exports) |
+| EDAX/TSL OIM `.ang`, square and hexagonal grids, single- and multiphase | `ebsd_analyses/file_readers/ang.py` |
+| Bruker Esprit HDF5 export `.h5` / `.hdf5` | `ebsd_analyses/file_readers/h5.py` (gives the same table as the `.bcf` of the same scan) |
+| EDAX APEX project `.edaxh5` (many maps per file) | `ebsd_analyses/file_readers/h5.py` (pick a map with `H5_MAP_NAME`; gives the same table as the `.ang` exported from it) |
 
 **NanoMegas ASTAR (PED) `.ang` exports are not read here.** They store x, y in
 nm and have no step size in the header, so `read_ang` stops with a message
@@ -47,14 +47,29 @@ Oxford `.h5oina` and older EDAX `.h5` files are not read yet.
 
 ## Installation
 
-You need Python (tested with 3.12) and the packages in `requirements.txt`:
+You need Python (tested with 3.12). Install this toolkit into your Python
+environment as a package, so that its analyses can be used from any folder,
+for example from a repository for one paper:
 
 ```
-pip install -r requirements.txt
+pip install -e "C:\path\to\EBSD_Analyses"
 ```
 
-In PyCharm you can instead add them one by one under
-**Settings → Project Structure → Packages**.
+`-e` ("editable") links the installed package to this folder: changes made
+here, or pulled from GitHub, are used straight away without reinstalling. pip
+also installs the packages this toolkit needs (listed in `pyproject.toml`, the
+same as `requirements.txt`). In PyCharm, run the command in the **Terminal**
+tab at the bottom of the window; it uses the project's interpreter.
+
+To install straight from GitHub instead (e.g. on another computer):
+
+```
+pip install "git+https://github.com/kakjad/EBSD_Analyses"
+```
+
+After installing, any script can use it, e.g.
+`from ebsd_analyses.kam.kam_map import kam_map`.
+`main.py` also runs without installing, from this folder.
 
 ## Quick start: analyse one scan with `main.py`
 
@@ -92,8 +107,8 @@ Every module starts with a short **HOW TO USE** example. For instance:
 ```python
 from pathlib import Path
 
-from file_readers.bruker_bcf import read_bcf
-from kam.kam_map import save_kam_map
+from ebsd_analyses.file_readers.bruker_bcf import read_bcf
+from ebsd_analyses.kam.kam_map import save_kam_map
 
 scan = read_bcf(Path(r"C:\path\to\your\scan.bcf"))
 save_kam_map(scan, "KAM.png", order=3)
@@ -102,15 +117,17 @@ save_kam_map(scan, "KAM.png", order=3)
 ## Repository layout
 
 ```
-main.py              example pipeline with settings and on/off switches
-compare_scans.py     compares the results of several main.py runs
-requirements.txt     packages to install
-file_readers/        one reader per file format -> one common table
-crystal/             shared math and figure code (used by all analyses)
-ipf/ kam/ gnd/ quality/ grains/ grain_size/ grain_shape/ grod/ gos/ gam/
-recrystallization/ boundaries/ profiles/ lattice_rotation/ grain_averages/
-depth_profiles/ sensitivity/ comparison/
-                     one package per analysis
+main.py           example pipeline with settings and on/off switches
+compare_scans.py  compares the results of several main.py runs
+requirements.txt  packages to install
+pyproject.toml    makes this folder installable (see Installation)
+ebsd_analyses/    the package itself:
+  file_readers/   one reader per file format -> one common table
+  crystal/        shared math and figure code (used by all analyses)
+  ipf/ kam/ gnd/ quality/ grains/ grain_size/ grain_shape/ grod/ gos/ gam/
+  recrystallization/ boundaries/ profiles/ lattice_rotation/ grain_averages/
+  depth_profiles/ sensitivity/ comparison/
+                  one package per analysis
 ```
 
 ## The common data table
@@ -120,7 +137,7 @@ Every reader returns a pandas table with the same **core columns**:
 (1 = first phase, 0 = none) and `indexed` (True/False, decided by each vendor's
 own rule). Vendor-specific columns (EDAX `IQ, CI, fit`; Bruker
 `pattern_quality, bands, mad`) are kept unchanged. The full description is in
-`file_readers/__init__.py`.
+`ebsd_analyses/file_readers/__init__.py`.
 
 ## Important notes
 
@@ -132,7 +149,7 @@ own rule). Vendor-specific columns (EDAX `IQ, CI, fit`; Bruker
 - **Hexagonal-grid `.ang` files** are read as a table whose shorter rows get
   one empty point, so every left/right/up/down neighbour is a true nearest
   neighbour one step away; maps are drawn without the half-step row shift.
-  Details at the top of `file_readers/ang.py`.
+  Details at the top of `ebsd_analyses/file_readers/ang.py`.
 - **IPF colours** use the TSL colour key (via orix). They can differ slightly
   from Bruker Esprit's colours in the middle of the triangle; the corners agree.
 - **The indexed limit** (`MIN_CI` for `.ang`; Esprit's own band/MAD limits for

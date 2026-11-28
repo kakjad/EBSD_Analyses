@@ -50,7 +50,7 @@ import re
 
 import pandas as pd
 
-from comparison.comparison_plots import save_bar_comparison, save_distribution_comparison, save_profile_comparison
+from ebsd_analyses.comparison.comparison_plots import save_bar_comparison, save_distribution_comparison, save_profile_comparison
 
 
 def read_from_each(file_name):

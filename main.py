@@ -14,7 +14,7 @@ HOW TO USE
 
 You normally only edit the two sections at the top. To use one analysis in
 your own script instead, see the HOW TO USE block at the top of its module
-(e.g. kam/kam_map.py).
+(e.g. ebsd_analyses/kam/kam_map.py).
 """
 
 from pathlib import Path
@@ -80,32 +80,32 @@ MAKE_SENSITIVITY_CHECKS = False           # noise floor, step size, thresholds (
 import numpy as np
 import pandas as pd
 
-from file_readers.ang import read_ang
-from file_readers.bruker_bcf import read_bcf
-from file_readers.h5 import read_h5
-from quality.quality_map import available_quality_columns, save_quality_map
-from ipf.ipf_map import save_ipf_map, save_ipf_key
-from kam.kam_map import kam_map, save_kam_map
-from gnd.gnd_map import gnd_map, save_gnd_map
-from grains.grain_map import grain_map, save_grain_map
-from grain_size.grain_size import grain_size_table, save_grain_size_histogram
-from grain_shape.grain_shape import grain_shape_table, save_aspect_ratio_map
-from grod.grod_map import grod_map, save_grod_map
-from gos.gos_map import gos_values, save_gos_map
-from gam.gam_map import gam_values, save_gam_map
-from recrystallization.recrystallized_fraction import classify_grains, save_recrystallization_map
-from boundaries.boundary_map import boundary_fractions, save_boundary_map
-from boundaries.misorientation_distribution import save_misorientation_distribution
-from grain_averages.grain_average_map import save_grain_average_map
-from profiles.misorientation_profile import misorientation_profile, save_misorientation_profile, save_profile_line_map
-from lattice_rotation.rotation_angle_map import rotation_angle_map, save_rotation_angle_map
-from depth_profiles.surface_depth import find_surface, save_surface_check_map
-from depth_profiles.value_depth_profile import (depth_profile_table, affected_depth_um, unindexed_layer_um,
+from ebsd_analyses.file_readers.ang import read_ang
+from ebsd_analyses.file_readers.bruker_bcf import read_bcf
+from ebsd_analyses.file_readers.h5 import read_h5
+from ebsd_analyses.quality.quality_map import available_quality_columns, save_quality_map
+from ebsd_analyses.ipf.ipf_map import save_ipf_map, save_ipf_key
+from ebsd_analyses.kam.kam_map import kam_map, save_kam_map
+from ebsd_analyses.gnd.gnd_map import gnd_map, save_gnd_map
+from ebsd_analyses.grains.grain_map import grain_map, save_grain_map
+from ebsd_analyses.grain_size.grain_size import grain_size_table, save_grain_size_histogram
+from ebsd_analyses.grain_shape.grain_shape import grain_shape_table, save_aspect_ratio_map
+from ebsd_analyses.grod.grod_map import grod_map, save_grod_map
+from ebsd_analyses.gos.gos_map import gos_values, save_gos_map
+from ebsd_analyses.gam.gam_map import gam_values, save_gam_map
+from ebsd_analyses.recrystallization.recrystallized_fraction import classify_grains, save_recrystallization_map
+from ebsd_analyses.boundaries.boundary_map import boundary_fractions, save_boundary_map
+from ebsd_analyses.boundaries.misorientation_distribution import save_misorientation_distribution
+from ebsd_analyses.grain_averages.grain_average_map import save_grain_average_map
+from ebsd_analyses.profiles.misorientation_profile import misorientation_profile, save_misorientation_profile, save_profile_line_map
+from ebsd_analyses.lattice_rotation.rotation_angle_map import rotation_angle_map, save_rotation_angle_map
+from ebsd_analyses.depth_profiles.surface_depth import find_surface, save_surface_check_map
+from ebsd_analyses.depth_profiles.value_depth_profile import (depth_profile_table, affected_depth_um, unindexed_layer_um,
                                                 save_depth_profile_plot, save_indexed_fraction_plot)
-from depth_profiles.boundary_depth_profile import boundary_depth_table
-from sensitivity.orientation_noise import noise_floor_table
-from sensitivity.step_size import step_size_table, save_step_size_plot
-from sensitivity.threshold_sensitivity import threshold_sensitivity_table, relative_change_table
+from ebsd_analyses.depth_profiles.boundary_depth_profile import boundary_depth_table
+from ebsd_analyses.sensitivity.orientation_noise import noise_floor_table
+from ebsd_analyses.sensitivity.step_size import step_size_table, save_step_size_plot
+from ebsd_analyses.sensitivity.threshold_sensitivity import threshold_sensitivity_table, relative_change_table
 
 
 def load_scan(path):
