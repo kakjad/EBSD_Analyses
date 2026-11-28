@@ -7,8 +7,10 @@ HOW TO USE
      "fcc" or "bcc".
   2. In WHICH ANALYSES TO RUN, set each switch to True or False.
   3. Run this file (in PyCharm: right-click in the editor -> Run 'main').
-  Results go to results/<scan name>/ : PNG maps, CSV tables, and summary.txt
-  (key numbers plus every setting used, so the run can be repeated).
+  Results go to results/<scan name>/ : PNG maps, CSV tables, summary.txt
+  (key numbers plus every setting used, so the run can be repeated) and
+  key_numbers.csv (the same numbers as a table, for compare_scans.py).
+  To compare several scans afterwards, use compare_scans.py.
 
 You normally only edit the two sections at the top. To use one analysis in
 your own script instead, see the HOW TO USE block at the top of its module
@@ -20,7 +22,7 @@ from pathlib import Path
 # ==============================================================================
 # SETTINGS
 # ==============================================================================
-DATA_FILE = Path(r"C:\path\to\your\scan.bcf")   # .bcf (Bruker Esprit) or .ang (EDAX/TSL OIM, ASTAR)
+DATA_FILE = Path(r"C:\path\to\your\scan.bcf")   # .bcf (Bruker Esprit) or .ang (EDAX/TSL OIM; not ASTAR, see README)
 OUTPUT_DIR = Path("results")                      # a subfolder named after the scan is made inside
 
 STRUCTURE = "fcc"            # "fcc" (Cu, Ni, Al, Ag, Au) or "bcc" (W, Fe, Mo, Nb): needed for GND
@@ -41,6 +43,13 @@ PROFILE_END = (100, 400)         # (row, column) where it ends
 REFERENCE_ROWS = (20, 60)        # lattice rotation reference box: rows 20-59 ...
 REFERENCE_COLS = (500, 600)      # ... and columns 500-599; must lie inside ONE grain
 
+# Only needed for depth profiles of a cross-section (switched off by default).
+SURFACE_SIDE = "bottom"          # map edge where the sample surface is: "top", "bottom", "left" or "right"
+MAP_EDGE_IS_SURFACE = False      # False: the map shows mount beyond the surface and the surface is found;
+                                 # True: the map edge itself is the surface
+DEPTH_BAND_UM = 10.0             # thickness of each depth band (µm)
+BULK_DEPTH_UM = None             # depth range of undeformed material, e.g. (500, 800), or None
+
 # ==============================================================================
 # WHICH ANALYSES TO RUN (True = run, False = skip)
 # ==============================================================================
@@ -60,6 +69,8 @@ MAKE_MISORIENTATION_DISTRIBUTION = True
 MAKE_GRAIN_AVERAGE_MAPS = True            # KAM and GND averaged per grain
 MAKE_MISORIENTATION_PROFILE = False       # set PROFILE_START / PROFILE_END first
 MAKE_LATTICE_ROTATION_MAP = False         # set REFERENCE_ROWS / REFERENCE_COLS first
+MAKE_DEPTH_PROFILES = False               # KAM, GND, GROD, indexing, boundaries vs depth; set SURFACE_SIDE first
+MAKE_SENSITIVITY_CHECKS = False           # noise floor, step size, thresholds (takes minutes on big maps)
 
 # ==============================================================================
 # The pipeline (no need to edit below this line)
@@ -85,6 +96,13 @@ from boundaries.misorientation_distribution import save_misorientation_distribut
 from grain_averages.grain_average_map import save_grain_average_map
 from profiles.misorientation_profile import misorientation_profile, save_misorientation_profile, save_profile_line_map
 from lattice_rotation.rotation_angle_map import rotation_angle_map, save_rotation_angle_map
+from depth_profiles.surface_depth import find_surface, save_surface_check_map
+from depth_profiles.value_depth_profile import (depth_profile_table, affected_depth_um, unindexed_layer_um,
+                                                save_depth_profile_plot, save_indexed_fraction_plot)
+from depth_profiles.boundary_depth_profile import boundary_depth_table
+from sensitivity.orientation_noise import noise_floor_table
+from sensitivity.step_size import step_size_table, save_step_size_plot
+from sensitivity.threshold_sensitivity import threshold_sensitivity_table, relative_change_table
 
 
 def load_scan(path):
@@ -112,6 +130,12 @@ def main():
     def saved(path):
         print(f"  saved {path}")
 
+    key_numbers = {}       # also saved as key_numbers.csv, which compare_scans.py reads
+
+    def record(quantity, value):
+        key_numbers[quantity] = value
+        summary.append(f"{quantity}: {value:.4g}" if isinstance(value, float) else f"{quantity}: {value}")
+
     if MAKE_QUALITY_MAPS:
         for column in available_quality_columns(scan):
             saved(save_quality_map(scan, column, out / f"quality_{column}.png"))
@@ -123,20 +147,20 @@ def main():
 
     if MAKE_KAM_MAP:
         saved(save_kam_map(scan, out / f"KAM_order{KAM_ORDER}.png", order=KAM_ORDER, max_angle_deg=KAM_MAX_ANGLE_DEG))
-        summary.append(f"KAM order {KAM_ORDER} median (deg): {np.nanmedian(kam_map(scan, KAM_ORDER, KAM_MAX_ANGLE_DEG)):.4f}")
+        record(f"KAM order {KAM_ORDER} median (deg)", float(np.nanmedian(kam_map(scan, KAM_ORDER, KAM_MAX_ANGLE_DEG))))
 
     if MAKE_GND_MAP:
         saved(save_gnd_map(scan, out / f"GND_order{KAM_ORDER}.png", STRUCTURE, order=KAM_ORDER, max_angle_deg=KAM_MAX_ANGLE_DEG))
-        summary.append(f"GND from KAM order {KAM_ORDER} median (m^-2): "
-                       f"{np.nanmedian(gnd_map(scan, STRUCTURE, KAM_ORDER, KAM_MAX_ANGLE_DEG)):.4g}")
+        record(f"GND from KAM order {KAM_ORDER} median (m^-2)",
+               float(np.nanmedian(gnd_map(scan, STRUCTURE, KAM_ORDER, KAM_MAX_ANGLE_DEG))))
 
     # grains are found once and shared by every grain-based analysis
     grain_based = (MAKE_GRAIN_MAP, MAKE_GRAIN_SIZE, MAKE_GRAIN_SHAPE, MAKE_GROD_MAP, MAKE_GOS_MAP,
-                   MAKE_GAM_MAP, MAKE_RECRYSTALLIZATION_MAP, MAKE_GRAIN_AVERAGE_MAPS)
+                   MAKE_GAM_MAP, MAKE_RECRYSTALLIZATION_MAP, MAKE_GRAIN_AVERAGE_MAPS, MAKE_DEPTH_PROFILES)
     ids = None
     if any(grain_based):
         ids = grain_map(scan, GRAIN_THRESHOLD_DEG, MIN_GRAIN_POINTS)
-        summary.append(f"grains: {int(ids.max())} (limit {GRAIN_THRESHOLD_DEG} deg, at least {MIN_GRAIN_POINTS} points)")
+        record(f"grains (limit {GRAIN_THRESHOLD_DEG:g} deg, at least {MIN_GRAIN_POINTS} points)", int(ids.max()))
 
     if MAKE_GRAIN_MAP:
         saved(save_grain_map(scan, out / "grains.png", ids, GRAIN_THRESHOLD_DEG))
@@ -147,8 +171,8 @@ def main():
         saved(out / "grain_size.csv")
         saved(save_grain_size_histogram(scan, out / "grain_size.png", ids, exclude_edge_grains=EXCLUDE_EDGE_GRAINS))
         used = table[~table.touches_edge] if EXCLUDE_EDGE_GRAINS else table
-        summary.append(f"grain size: mean ECD {used.ecd_um.mean():.4g} um over {len(used)} grains "
-                       f"({'edge grains excluded' if EXCLUDE_EDGE_GRAINS else 'all grains'})")
+        record(f"mean grain ECD (um, {'edge grains excluded' if EXCLUDE_EDGE_GRAINS else 'all grains'})",
+               float(used.ecd_um.mean()))
 
     if MAKE_GRAIN_SHAPE:
         grain_shape_table(scan, ids).to_csv(out / "grain_shape.csv", index=False)
@@ -157,15 +181,15 @@ def main():
 
     if MAKE_GROD_MAP:
         saved(save_grod_map(scan, out / "GROD.png", ids))
-        summary.append(f"GROD median (deg): {np.nanmedian(grod_map(scan, ids)):.4f}")
+        record("GROD median (deg)", float(np.nanmedian(grod_map(scan, ids))))
 
     if MAKE_GOS_MAP:
         saved(save_gos_map(scan, out / "GOS.png", ids))
-        summary.append(f"GOS median over grains (deg): {np.nanmedian(gos_values(scan, ids)[0]):.4f}")
+        record("GOS median over grains (deg)", float(np.nanmedian(gos_values(scan, ids)[0])))
 
     if MAKE_GAM_MAP:
         saved(save_gam_map(scan, out / "GAM.png", ids))
-        summary.append(f"GAM median over grains (deg): {np.nanmedian(gam_values(scan, ids)[0]):.4f}")
+        record("GAM median over grains (deg)", float(np.nanmedian(gam_values(scan, ids)[0])))
 
     if MAKE_RECRYSTALLIZATION_MAP:
         table = classify_grains(scan, GOS_THRESHOLD_DEG, ids)
@@ -173,7 +197,7 @@ def main():
         saved(out / "recrystallization.csv")
         saved(save_recrystallization_map(scan, out / "recrystallized.png", GOS_THRESHOLD_DEG, ids))
         fraction = table.loc[table.recrystallized, "area_um2"].sum() / table["area_um2"].sum()
-        summary.append(f"recrystallised area fraction (GOS < {GOS_THRESHOLD_DEG} deg): {fraction:.4f}")
+        record(f"recrystallised area fraction (GOS < {GOS_THRESHOLD_DEG:g} deg)", float(fraction))
 
     if MAKE_BOUNDARY_MAP:
         saved(save_boundary_map(scan, out / "boundaries.png"))
@@ -181,7 +205,7 @@ def main():
         pd.DataFrame({"length_um": result["length_um"],
                       "fraction_of_all_boundaries": result["fraction_of_all_boundaries"]}).to_csv(out / "boundaries.csv")
         saved(out / "boundaries.csv")
-        summary.append(f"Sigma-3 fraction of HAGB length: {result['sigma3_fraction_of_HAGB']:.4f}")
+        record("Sigma-3 fraction of HAGB length", float(result["sigma3_fraction_of_HAGB"]))
 
     if MAKE_MISORIENTATION_DISTRIBUTION:
         saved(save_misorientation_distribution(scan, out / "misorientation_distribution.png"))
@@ -199,8 +223,53 @@ def main():
 
     if MAKE_LATTICE_ROTATION_MAP:
         saved(save_rotation_angle_map(scan, REFERENCE_ROWS, REFERENCE_COLS, out / "rotation_angle.png"))
-        summary.append(f"lattice rotation median (deg): "
-                       f"{np.nanmedian(rotation_angle_map(scan, REFERENCE_ROWS, REFERENCE_COLS)):.4f}")
+        record("lattice rotation median (deg)",
+               float(np.nanmedian(rotation_angle_map(scan, REFERENCE_ROWS, REFERENCE_COLS))))
+
+    if MAKE_DEPTH_PROFILES:
+        surface = find_surface(scan, SURFACE_SIDE, map_edge_is_surface=MAP_EDGE_IS_SURFACE)
+        saved(save_surface_check_map(scan, surface, out / "surface_check.png"))      # check this by eye
+        maps = {"KAM_deg": kam_map(scan, KAM_ORDER, KAM_MAX_ANGLE_DEG),
+                "GND_m-2": gnd_map(scan, STRUCTURE, KAM_ORDER, KAM_MAX_ANGLE_DEG),
+                "GROD_deg": grod_map(scan, ids)}
+        table = depth_profile_table(surface, maps, band_um=DEPTH_BAND_UM, bulk_depth_um=BULK_DEPTH_UM)
+        table.to_csv(out / "depth_profile.csv", index=False)
+        saved(out / "depth_profile.csv")
+        for name, label in [("KAM_deg", "KAM (°)"), ("GND_m-2", "GND density (m$^{-2}$)"), ("GROD_deg", "GROD (°)")]:
+            saved(save_depth_profile_plot(table, name, out / f"{name}_vs_depth.png", ylabel=label))
+        saved(save_indexed_fraction_plot(table, out / "indexed_fraction_vs_depth.png"))
+        boundaries = boundary_depth_table(scan, surface, band_um=DEPTH_BAND_UM, bulk_depth_um=BULK_DEPTH_UM)
+        boundaries.to_csv(out / "boundaries_vs_depth.csv", index=False)
+        saved(out / "boundaries_vs_depth.csv")
+        for name, label in [("sigma3_fraction_of_HAGB", "Σ3 fraction of HAGB length"),
+                            ("LAGB_per_um", "LAGB length per area (µm$^{-1}$)"),
+                            ("intercept_um", "Mean linear intercept (µm)")]:
+            saved(save_depth_profile_plot(boundaries, name, out / f"{name}_vs_depth.png", ylabel=label))
+        record("surface tilt (deg)", surface["tilt_deg"])
+        record("unindexed surface layer (um)", unindexed_layer_um(table))
+        if BULK_DEPTH_UM is not None:
+            record("KAM clearly above bulk down to (um)", affected_depth_um(table, "KAM_deg"))
+            record("GROD clearly above bulk down to (um)", affected_depth_um(table, "GROD_deg"))
+
+    if MAKE_SENSITIVITY_CHECKS:
+        table = noise_floor_table(scan, KAM_ORDER, KAM_MAX_ANGLE_DEG, STRUCTURE)
+        table.to_csv(out / "noise_floor.csv", index=False)
+        saved(out / "noise_floor.csv")
+        record("noise that alone would give the measured KAM (deg)", float(table["noise_equivalent_deg"].iloc[0]))
+        table = step_size_table(scan, STRUCTURE, order=KAM_ORDER, max_angle_deg=KAM_MAX_ANGLE_DEG)
+        table.to_csv(out / "step_size.csv", index=False)
+        saved(out / "step_size.csv")
+        saved(save_step_size_plot(table, out / "GND_vs_step_size.png"))
+        table = threshold_sensitivity_table(scan, STRUCTURE, kam_order=KAM_ORDER, kam_max_angle_deg=KAM_MAX_ANGLE_DEG,
+                                            grain_threshold_deg=GRAIN_THRESHOLD_DEG, min_grain_points=MIN_GRAIN_POINTS,
+                                            gos_threshold_deg=GOS_THRESHOLD_DEG)
+        table.to_csv(out / "threshold_sensitivity.csv", index=False)
+        relative_change_table(table).to_csv(out / "threshold_sensitivity_percent.csv", index=False)
+        saved(out / "threshold_sensitivity.csv")
+        saved(out / "threshold_sensitivity_percent.csv")
+
+    pd.DataFrame({"quantity": list(key_numbers), "value": list(key_numbers.values())}).to_csv(
+        out / "key_numbers.csv", index=False)
 
     # every setting, so this run can be repeated exactly
     settings = {k: v for k, v in globals().items() if k.isupper()}

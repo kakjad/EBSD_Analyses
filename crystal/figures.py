@@ -5,9 +5,10 @@ Every map is drawn in µm from the top-left corner of the scan (columns to the
 right, rows downward), the way the microscope software displays it. Points
 without a value (NaN) are drawn grey.
 
-Optional overlays (all given in map rows/columns):
+Optional overlays (boxes and lines in map rows/columns, curves in µm):
     boxes = [(row_start, row_stop, col_start, col_stop), ...]   drawn as white rectangles
     lines = [((row0, col0), (row1, col1)), ...]                 drawn as white lines
+    curves = [(x_um, y_um), ...]                                drawn as red lines (e.g. a surface line)
 """
 
 import matplotlib
@@ -31,7 +32,7 @@ def _new_map_axes(scan, width_inches=8.0):
     return fig, ax, [0, width, height, 0]
 
 
-def _draw_overlays(ax, scan, boxes, lines):
+def _draw_overlays(ax, scan, boxes, lines, curves=None):
     x_step, y_step = step_size_um(scan)
     for r0, r1, c0, c1 in boxes or []:
         ax.add_patch(matplotlib.patches.Rectangle((c0 * x_step, r0 * y_step), (c1 - c0) * x_step,
@@ -40,6 +41,8 @@ def _draw_overlays(ax, scan, boxes, lines):
         ax.plot([(c0 + 0.5) * x_step, (c1 + 0.5) * x_step], [(r0 + 0.5) * y_step, (r1 + 0.5) * y_step],
                 color="white", linewidth=1.5)
         ax.plot([(c0 + 0.5) * x_step], [(r0 + 0.5) * y_step], "o", color="white", markersize=4)   # start
+    for x_um, y_um in curves or []:
+        ax.plot(x_um, y_um, color="#c3121e", linewidth=1.5)
 
 
 def _finish(fig, ax, out_path, title, dpi):
@@ -50,7 +53,7 @@ def _finish(fig, ax, out_path, title, dpi):
 
 
 def save_value_map(values, scan, out_path, title, colorbar_label, cmap="viridis",
-                   vmin=None, vmax=None, log_scale=False, boxes=None, lines=None, dpi=300):
+                   vmin=None, vmax=None, log_scale=False, boxes=None, lines=None, curves=None, dpi=300):
     """Save a map of one number per point (n_rows, n_cols) with a colour bar."""
     fig, ax, extent = _new_map_axes(scan)
     colormap = matplotlib.colormaps[cmap].copy()
@@ -61,7 +64,7 @@ def save_value_map(values, scan, out_path, title, colorbar_label, cmap="viridis"
     else:
         image = ax.imshow(data, extent=extent, cmap=colormap, interpolation="nearest", vmin=vmin, vmax=vmax)
     fig.colorbar(image, ax=ax, fraction=0.046, pad=0.03).set_label(colorbar_label)
-    _draw_overlays(ax, scan, boxes, lines)
+    _draw_overlays(ax, scan, boxes, lines, curves)
     return _finish(fig, ax, out_path, title, dpi)
 
 

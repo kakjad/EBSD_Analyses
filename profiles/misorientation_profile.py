@@ -75,7 +75,7 @@ def save_misorientation_profile(scan, start, end, out_path, phase=1, title=None)
     """Save the two profiles (point-to-point and point-to-origin) as a figure."""
     table = misorientation_profile(scan, start, end, phase)
     fig, ax = plt.subplots(figsize=(8, 4))
-    ax.plot(table.distance_um, table.point_to_origin_deg, color="tab:orange", label="point to origin")
+    ax.plot(table.distance_um, table.point_to_origin_deg, color="#c3121e", label="point to origin")
     ax.plot(table.distance_um, table.point_to_point_deg, color="tab:blue", label="point to point")
     ax.set(xlabel="distance along the line (µm)", ylabel="misorientation (°)",
            title=title or f"Misorientation profile from {tuple(start)} to {tuple(end)} (row, col)")

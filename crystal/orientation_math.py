@@ -35,14 +35,24 @@ def map_shape(scan):
     attrs = scan.attrs
     if "n_rows" in attrs:                      # bruker_bcf
         return int(attrs["n_rows"]), int(attrs["n_cols"])
-    if "nrows" in attrs:                       # ang
-        return int(attrs["nrows"]), int(attrs["ncols_odd"])
+    if "nrows" in attrs:                       # ang (hexagonal rows are padded to the longer length)
+        return int(attrs["nrows"]), max(int(attrs["ncols_odd"]), int(attrs.get("ncols_even", 0)))
     raise ValueError("scan.attrs has no grid size (n_rows/n_cols or nrows/ncols_odd).")
 
 
 def step_size_um(scan):
     """(x_step, y_step) in µm, always positive (Bruker stores x running negative)."""
     return abs(float(scan.attrs["x_step"])), abs(float(scan.attrs["y_step"]))
+
+
+def kernel_distance_um(scan, order):
+    """Mean distance (µm) from a point to its KAM kernel points `order` steps away: to the
+    right (order * x step) and below (order rows down). On a hexagonal grid alternate rows
+    are shifted by half a step (scan.attrs["row_offset_um"]), so for an odd order the point
+    below is a little further than order * y step (1st neighbours: exactly one step)."""
+    x_step, y_step = step_size_um(scan)
+    offset = float(scan.attrs.get("row_offset_um", 0.0)) if order % 2 else 0.0
+    return 0.5 * (order * x_step + float(np.hypot(order * y_step, offset)))
 
 
 def laue_group(scan, phase=1):
@@ -86,6 +96,20 @@ def euler_to_matrix(phi1, PHI, phi2):
         np.stack([-c1 * s2 - s1 * c2 * c, -s1 * s2 + c1 * c2 * c, c2 * s], axis=-1),
         np.stack([s1 * s, -c1 * s, c], axis=-1),
     ], axis=-2)
+
+
+def matrix_to_euler(g):
+    """(N, 3, 3) matrices g -> Bunge Euler angles (phi1, PHI, phi2) in radians, each (N,),
+    phi1 and phi2 in [0, 2 pi). The inverse of euler_to_matrix. Where PHI is 0 or 180 deg,
+    phi1 and phi2 cannot be told apart; then phi2 = 0 and phi1 carries the whole rotation."""
+    g = np.asarray(g, dtype=np.float64)
+    PHI = np.arccos(np.clip(g[:, 2, 2], -1.0, 1.0))
+    phi1 = np.arctan2(g[:, 2, 0], -g[:, 2, 1])
+    phi2 = np.arctan2(g[:, 0, 2], g[:, 1, 2])
+    flat = np.abs(np.sin(PHI)) < 1e-6
+    phi1[flat] = np.arctan2(g[flat, 0, 1], g[flat, 0, 0])
+    phi2[flat] = 0.0
+    return np.mod(phi1, 2 * np.pi), PHI, np.mod(phi2, 2 * np.pi)
 
 
 def scan_matrices(scan):

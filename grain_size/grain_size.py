@@ -70,7 +70,7 @@ def save_grain_size_histogram(scan, out_path, grain_ids=None, exclude_edge_grain
     left.hist(ecd, bins=edges, weights=np.full(len(ecd), 1 / len(ecd)), color="tab:blue")
     left.set(xlabel="ECD (µm)", ylabel="number fraction",
              title=f"Number-weighted: mean {ecd.mean():.3g} µm (n = {len(ecd)})")
-    right.hist(ecd, bins=edges, weights=area / area.sum(), color="tab:orange")
+    right.hist(ecd, bins=edges, weights=area / area.sum(), color="#c3121e")
     right.set(xlabel="ECD (µm)", ylabel="area fraction",
               title=f"Area-weighted: mean {np.average(ecd, weights=area):.3g} µm")
     note = "edge grains excluded" if exclude_edge_grains else "edge grains included"

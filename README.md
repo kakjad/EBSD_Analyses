@@ -24,13 +24,22 @@ the one you need.
 | `profiles` | misorientation profile along a line (point-to-point and point-to-origin) |
 | `lattice_rotation` | lattice rotation angle relative to a reference region |
 | `grain_averages` | KAM and GND averaged per grain |
+| `depth_profiles` | cross-sections: finds the surface; KAM, GND, GROD, indexed fraction, LAGB/HAGB/Σ3 boundary density, Σ3 fraction and grain size (linear intercept) vs depth, with 95 % confidence intervals and the depth to which each is raised above the bulk |
+| `sensitivity` | how robust the numbers are: orientation-noise floor of KAM/GND, effect of step size, and of every threshold (indexing limit, KAM limit, LAGB limit, Σ3 limit, grain and GOS thresholds, added noise) |
+| `comparison` | several scans in one figure: distributions, bar charts, depth profiles (used by `compare_scans.py`) |
 
 ## Supported file formats
 
 | Format | Reader |
 |---|---|
 | Bruker Esprit `.bcf` | `file_readers/bruker_bcf.py` (reads the orientations directly from the binary file; verified against Esprit's own exports) |
-| EDAX/TSL OIM `.ang` (also NanoMegas ASTAR exports) | `file_readers/ang.py` |
+| EDAX/TSL OIM `.ang`, square and hexagonal grids, single- and multiphase | `file_readers/ang.py` |
+
+**NanoMegas ASTAR (PED) `.ang` exports are not read here.** They store x, y in
+nm and have no step size in the header, so `read_ang` stops with a message
+instead of reading them 1000× too large. Read them with `read_ang` from the
+sister repo TEM_Analyses: it returns the same table (x, y in µm), so every
+analysis here works on it.
 
 HDF5 formats (Bruker `.h5`, EDAX `.edaxh5`, Oxford `.h5oina`) are planned.
 
@@ -53,9 +62,26 @@ In PyCharm you can instead add them one by one under
 3. Under **WHICH ANALYSES TO RUN**, set each switch to `True` or `False`.
 4. Run `main.py` (in PyCharm: right-click in the editor → **Run 'main'**).
 
-Everything is saved to `results/<scan name>/`: PNG maps, CSV tables, and
+Everything is saved to `results/<scan name>/`: PNG maps, CSV tables,
 `summary.txt` with the key numbers **and every setting used**, so a run can be
-repeated exactly.
+repeated exactly, and `key_numbers.csv` (the same numbers as a table).
+
+Line plots, histograms and bar charts are journal-ready: 5 × 5 in, Times New
+Roman bold, inward ticks, 300 dpi PNG plus LZW-compressed TIFF.
+
+### Cross-sections: depth profiles
+
+Set `SURFACE_SIDE` (the map edge where the sample surface is), optionally
+`BULK_DEPTH_UM` (a depth range of undeformed material), and switch on
+`MAKE_DEPTH_PROFILES`. Always look at `surface_check.png` first: the red line
+must follow the real surface.
+
+## Comparing several scans: `compare_scans.py`
+
+1. Run `main.py` on every scan with the same settings.
+2. In `compare_scans.py`, list the result folders with a label for each.
+3. Run it: grain-size and GOS distributions, a bar chart for every key
+   number, and overlaid depth profiles go to `results/comparison/`.
 
 ## Using one analysis in your own script
 
@@ -75,11 +101,13 @@ save_kam_map(scan, "KAM.png", order=3)
 
 ```
 main.py              example pipeline with settings and on/off switches
+compare_scans.py     compares the results of several main.py runs
 requirements.txt     packages to install
 file_readers/        one reader per file format -> one common table
 crystal/             shared math and figure code (used by all analyses)
 ipf/ kam/ gnd/ quality/ grains/ grain_size/ grain_shape/ grod/ gos/ gam/
 recrystallization/ boundaries/ profiles/ lattice_rotation/ grain_averages/
+depth_profiles/ sensitivity/ comparison/
                      one package per analysis
 ```
 
@@ -97,7 +125,12 @@ own rule). Vendor-specific columns (EDAX `IQ, CI, fit`; Bruker
 - **Orientation noise** raises KAM, GND, GAM and GOS everywhere. Compare scans
   measured the same way rather than absolute values from different set-ups.
   GND from KAM at neighbour order 1 is often noise-dominated; order 3 is the
-  default in `main.py`.
+  default in `main.py`. `MAKE_SENSITIVITY_CHECKS` tells you how much of your
+  KAM/GND noise could explain, and whether GND falls as 1/step (noise).
+- **Hexagonal-grid `.ang` files** are read as a table whose shorter rows get
+  one empty point, so every left/right/up/down neighbour is a true nearest
+  neighbour one step away; maps are drawn without the half-step row shift.
+  Details at the top of `file_readers/ang.py`.
 - **IPF colours** use the TSL colour key (via orix). They can differ slightly
   from Bruker Esprit's colours in the middle of the triangle; the corners agree.
 - **The indexed limit** (`MIN_CI` for `.ang`; Esprit's own band/MAD limits for

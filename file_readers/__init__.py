@@ -1,7 +1,7 @@
 """
 file_readers: open EBSD/TKD orientation maps from different vendors' files.
 
-    from file_readers.ang import read_ang            # EDAX/TSL OIM .ang (also ASTAR PED exports)
+    from file_readers.ang import read_ang            # EDAX/TSL OIM .ang (ASTAR PED .ang: use TEM_Analyses)
     from file_readers.bruker_bcf import read_bcf     # Bruker Esprit .bcf
     (planned: HDF5 readers for Bruker .h5 and EDAX .edaxh5)
 

@@ -64,13 +64,18 @@ def _deviation_from(M, ideal, sym):
     return np.degrees(np.arccos(np.clip((best - 1) / 2, -1, 1)))
 
 
-def classify_boundaries(scan, phase=1):
+def classify_boundaries(scan, phase=1, low_angle_deg=LOW_ANGLE_DEG, sigma3_max_deviation_deg=None):
     """Category of every neighbour pair: (a, b, category). Flat point indices a, b;
-    category 0 = LAGB, 1 = HAGB, 2 = Sigma-3, 3 = Sigma-9, -1 = no boundary."""
+    category 0 = LAGB, 1 = HAGB, 2 = Sigma-3, 3 = Sigma-9, -1 = no boundary.
+
+    low_angle_deg: smallest misorientation counted as a boundary (default 2 deg).
+    sigma3_max_deviation_deg: largest deviation from the ideal 60 deg <111> rotation
+    still counted as Sigma-3; None = Brandon criterion (8.66 deg). Used by the
+    sensitivity checks; normally leave both at their defaults."""
     a, b, angles = neighbour_misorientations(scan, phase)
     category = np.full(len(a), -1)
     finite = np.isfinite(angles)
-    category[finite & (angles >= LOW_ANGLE_DEG) & (angles < HIGH_ANGLE_DEG)] = 0
+    category[finite & (angles >= low_angle_deg) & (angles < HIGH_ANGLE_DEG)] = 0
     high = finite & (angles >= HIGH_ANGLE_DEG)
     category[high] = 1
     if is_cubic(scan, phase) and high.any():
@@ -79,7 +84,10 @@ def classify_boundaries(scan, phase=1):
         sym = symmetry_operators(scan, phase)
         sub = category[high]
         for cat, (sigma, angle, axis) in _CSL.items():
-            within = _deviation_from(M, _rotation_about(axis, angle), sym) <= 15.0 / np.sqrt(sigma)
+            limit = 15.0 / np.sqrt(sigma)                                   # Brandon
+            if sigma == 3 and sigma3_max_deviation_deg is not None:
+                limit = sigma3_max_deviation_deg
+            within = _deviation_from(M, _rotation_about(axis, angle), sym) <= limit
             sub[within & (sub == 1)] = cat
         category[high] = sub
     return a, b, category

@@ -15,7 +15,9 @@ HOW TO USE (in main.py)
 COLUMNS (which ones exist depends on the file format; see the reader's notes)
   Bruker .bcf:  pattern_quality (higher = sharper), mad (deg, lower = better), bands
   EDAX .ang:    IQ (higher = sharper), CI (0-1, higher = more certain), fit (deg, lower = better), SEM
-  Both:         phase (which material), indexed (True/False)
+  ASTAR PED (read with TEM_Analyses' read_ang): index (higher = better match, map maximum 100),
+                reliability (0-1, higher = more certain; -1 = no solution)
+  All:          phase (which material), indexed (True/False)
 """
 
 import numpy as np
@@ -26,14 +28,16 @@ from crystal.orientation_math import map_shape
 _NUMERIC = {  # column: (colour map, label)
     "IQ": ("gray", "image quality (EDAX, a.u.)"),
     "pattern_quality": ("gray", "pattern quality (Bruker)"),
+    "index": ("gray", "index (ASTAR, map maximum = 100)"),
     "CI": ("viridis", "confidence index"),
+    "reliability": ("viridis", "reliability (ASTAR, 0-1)"),
     "mad": ("viridis_r", "MAD (°)"),
     "fit": ("viridis_r", "fit (°)"),
     "bands": ("viridis", "number of bands"),
     "SEM": ("gray", "SEM signal (a.u.)"),
 }
 _CATEGORY = ["phase", "indexed"]
-_PHASE_COLOURS = ["tab:green", "tab:blue", "tab:orange", "tab:purple", "tab:red"]
+_PHASE_COLOURS = ["tab:green", "tab:blue", "tab:purple", "tab:red", "tab:cyan"]
 
 
 def available_quality_columns(scan):

@@ -11,8 +11,9 @@ HOW TO USE (in main.py)
     gnd = gnd_map(scan, structure="fcc", order=3)      # the values (m^-2), (rows, cols)
 
 WHAT IT CALCULATES
-  theta = KAM in radians (see kam/kam_map.py), u = order * step size (the
-  distance to the kernel points), b = Burgers vector from the lattice parameter
+  theta = KAM in radians (see kam/kam_map.py), u = the mean distance to the
+  kernel points (order * step size on a square grid; see kernel_distance_um
+  in crystal/orientation_math.py for hexagonal grids), b = Burgers vector from the lattice parameter
   in scan.attrs["phases"] (fcc: a/sqrt(2), bcc: a*sqrt(3)/2). This is the
   relation of Kubin & Mortensen, Scripta Mater. 48 (2003) 119, as used for
   EBSD KAM maps by Calcagnotto et al., Mater. Sci. Eng. A 527 (2010) 2738.
@@ -32,7 +33,7 @@ NOTES / LIMITATIONS
 import numpy as np
 
 from crystal.figures import save_value_map
-from crystal.orientation_math import burgers_vector_m, step_size_um
+from crystal.orientation_math import burgers_vector_m, kernel_distance_um
 from kam.kam_map import kam_map
 
 
@@ -40,8 +41,7 @@ def gnd_map(scan, structure, order=1, max_angle_deg=5.0, phase=1):
     """GND density (m^-2) for every point as an (n_rows, n_cols) array (NaN = no value)."""
     lattice_a = scan.attrs["phases"][phase]["lattice_constants"][0]       # Angstrom
     b = burgers_vector_m(lattice_a, structure)
-    x_step, y_step = step_size_um(scan)
-    u = order * 0.5 * (x_step + y_step) * 1e-6                           # metres
+    u = kernel_distance_um(scan, order) * 1e-6                            # metres
     kam_deg = kam_map(scan, order, max_angle_deg, phase)
     return 2.0 * np.radians(kam_deg) / (b * u)
 
