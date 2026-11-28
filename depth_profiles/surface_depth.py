@@ -20,7 +20,8 @@ WHAT IT DOES
   plating, air) beyond the surface, and the surface is found in it.
     1. Sample or mount? The mount gives (almost) no diffraction pattern, so its
        pattern quality is near zero. A point counts as sample if its quality
-       (IQ for .ang, pattern_quality for .bcf) is above sample_quality_fraction
+       (IQ for .ang, pattern_quality for .bcf, index for ASTAR PED maps read
+       with TEM_Analyses) is above sample_quality_fraction
        (default 0.05) of the typical sample quality (the median of the points
        above the Otsu threshold; Otsu, IEEE Trans. Syst. Man Cybern. 9 (1979) 62).
        Heavily deformed metal next to a peened or worn surface keeps a quarter
@@ -80,7 +81,7 @@ from crystal.figures import save_value_map
 from crystal.orientation_math import map_shape, step_size_um
 
 SIDES = ("top", "bottom", "left", "right")
-QUALITY_COLUMNS = ("IQ", "pattern_quality")        # .ang, .bcf
+QUALITY_COLUMNS = ("IQ", "pattern_quality", "index")   # .ang, .bcf, ASTAR PED (read with TEM_Analyses)
 
 
 def _to_top(array, side):
