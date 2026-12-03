@@ -11,6 +11,7 @@ HOW TO USE (in main.py)
     print(available_quality_columns(scan))              # which ones this file has
     save_quality_map(scan, "pattern_quality", "PQ.png")
     save_quality_map(scan, "indexed", "indexed.png")
+    iq = quality_values(scan, "IQ")                     # the numbers, (rows, cols); draws itself inside journal_style()
 
 COLUMNS (which ones exist depends on the file format; see the reader's notes)
   Bruker .bcf:  pattern_quality (higher = sharper), mad (deg, lower = better), bands
@@ -22,7 +23,7 @@ COLUMNS (which ones exist depends on the file format; see the reader's notes)
 
 import numpy as np
 
-from ebsd_analyses.crystal.figures import save_value_map, save_category_map
+from ebsd_analyses.crystal.figures import save_value_map, save_category_map, journal_map
 from ebsd_analyses.crystal.orientation_math import map_shape
 
 _NUMERIC = {  # column: (colour map, label)
@@ -43,6 +44,22 @@ _PHASE_COLOURS = ["tab:green", "tab:blue", "tab:purple", "tab:red", "tab:cyan"]
 def available_quality_columns(scan):
     """The quality columns present in this scan."""
     return [c for c in list(_NUMERIC) + _CATEGORY if c in scan.columns]
+
+
+def _label(arguments):
+    return _NUMERIC.get(arguments["column"], ("viridis", arguments["column"]))[1]
+
+
+def _colour_scheme(arguments):
+    return _NUMERIC.get(arguments["column"], ("viridis", arguments["column"]))[0]
+
+
+@journal_map(_label, title=lambda arguments: arguments["column"], cmap=_colour_scheme, low="p1", high="p99")
+def quality_values(scan, column):
+    """One quality column as a map of numbers, (n_rows, n_cols), e.g. quality_values(scan, "IQ")."""
+    if column not in scan.columns:
+        raise ValueError(f"{column!r} is not in this scan. Available: {available_quality_columns(scan)}")
+    return scan[column].to_numpy(dtype=float).reshape(map_shape(scan))
 
 
 def save_quality_map(scan, column, out_path, vmin=None, vmax=None, title=None):

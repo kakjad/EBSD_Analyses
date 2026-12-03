@@ -25,12 +25,13 @@ NOTES
 
 import numpy as np
 
-from ebsd_analyses.crystal.figures import save_value_map
+from ebsd_analyses.crystal.figures import save_value_map, journal_map
 from ebsd_analyses.crystal.grain_math import get_grain_ids, per_grain_mean, DEFAULT_THRESHOLD_DEG, DEFAULT_MIN_POINTS
 from ebsd_analyses.gnd.gnd_map import gnd_map
 from ebsd_analyses.kam.kam_map import kam_map
 
 
+@journal_map("average KAM (°)", title="Grain-average KAM", low=0, result=1)
 def grain_average_kam(scan, grain_ids=None, order=1, max_angle_deg=5.0, threshold_deg=DEFAULT_THRESHOLD_DEG,
                       min_points=DEFAULT_MIN_POINTS, phase=1):
     """Average KAM (deg) per grain: (per_grain, as_map)."""
@@ -38,6 +39,7 @@ def grain_average_kam(scan, grain_ids=None, order=1, max_angle_deg=5.0, threshol
     return per_grain_mean(kam_map(scan, order, max_angle_deg, phase), ids)
 
 
+@journal_map("average GND density (m$^{-2}$)", title="Grain-average GND density", log_scale=True, result=1)
 def grain_average_gnd(scan, structure, grain_ids=None, order=1, max_angle_deg=5.0,
                       threshold_deg=DEFAULT_THRESHOLD_DEG, min_points=DEFAULT_MIN_POINTS, phase=1):
     """Average GND density (m^-2) per grain: (per_grain, as_map). structure: "fcc" or "bcc"."""

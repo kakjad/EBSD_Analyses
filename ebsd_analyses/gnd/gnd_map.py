@@ -32,11 +32,12 @@ NOTES / LIMITATIONS
 
 import numpy as np
 
-from ebsd_analyses.crystal.figures import save_value_map
+from ebsd_analyses.crystal.figures import save_value_map, journal_map
 from ebsd_analyses.crystal.orientation_math import burgers_vector_m, kernel_distance_um
 from ebsd_analyses.kam.kam_map import kam_map
 
 
+@journal_map("GND density (m$^{-2}$)", title="GND density", low="p1", high="p99", log_scale=True)
 def gnd_map(scan, structure, order=1, max_angle_deg=5.0, phase=1):
     """GND density (m^-2) for every point as an (n_rows, n_cols) array (NaN = no value)."""
     lattice_a = scan.attrs["phases"][phase]["lattice_constants"][0]       # Angstrom

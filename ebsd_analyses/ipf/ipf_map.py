@@ -33,12 +33,13 @@ from orix.plot import IPFColorKeyTSL
 from orix.quaternion import Orientation
 from orix.vector import Vector3d
 
-from ebsd_analyses.crystal.figures import save_rgb_map
+from ebsd_analyses.crystal.figures import save_rgb_map, journal_map
 from ebsd_analyses.crystal.orientation_math import map_shape, laue_group
 
 SAMPLE_DIRECTIONS = {"x": (1, 0, 0), "y": (0, 1, 0), "z": (0, 0, 1)}
 
 
+@journal_map(title=lambda arguments: f"IPF-{arguments['direction'].upper()}")
 def ipf_colors(scan, direction="z", phase=1):
     """RGB colour (0-1) of every point as an (n_rows, n_cols, 3) array; black = not indexed."""
     direction = direction.lower()

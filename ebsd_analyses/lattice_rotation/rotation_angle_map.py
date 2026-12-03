@@ -36,13 +36,14 @@ NOTES
 
 import numpy as np
 
-from ebsd_analyses.crystal.figures import save_value_map
+from ebsd_analyses.crystal.figures import save_value_map, journal_map
 from ebsd_analyses.crystal.grain_math import grain_mean_orientations
 from ebsd_analyses.crystal.orientation_math import map_shape, scan_matrices, symmetry_operators, disorientation_angles
 
 MAX_REFERENCE_SPREAD_DEG = 5.0
 
 
+@journal_map("rotation angle (°)", title="Lattice rotation", low=0, high="p99")
 def rotation_angle_map(scan, reference_rows, reference_cols, max_angle_deg=15.0, phase=1):
     """Rotation angle (deg) of every point relative to the reference box, (n_rows, n_cols)."""
     n_rows, n_cols = map_shape(scan)
