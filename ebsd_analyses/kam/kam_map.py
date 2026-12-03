@@ -29,10 +29,11 @@ NOTES
 
 import numpy as np
 
-from ebsd_analyses.crystal.figures import save_value_map
+from ebsd_analyses.crystal.figures import save_value_map, journal_map
 from ebsd_analyses.crystal.orientation_math import map_shape, scan_matrices, symmetry_operators, disorientation_angles
 
 
+@journal_map("KAM (°)", title="KAM", low=0, high="p99")
 def kam_map(scan, order=1, max_angle_deg=5.0, phase=1):
     """KAM in degrees for every point, as an (n_rows, n_cols) array (NaN = no value)."""
     n_rows, n_cols = map_shape(scan)

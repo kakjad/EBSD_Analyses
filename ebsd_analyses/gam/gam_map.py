@@ -24,10 +24,11 @@ NOTES
 
 import numpy as np
 
-from ebsd_analyses.crystal.figures import save_value_map
+from ebsd_analyses.crystal.figures import save_value_map, journal_map
 from ebsd_analyses.crystal.grain_math import get_grain_ids, neighbour_misorientations, DEFAULT_THRESHOLD_DEG, DEFAULT_MIN_POINTS
 
 
+@journal_map("GAM (°)", title="GAM", low=0, high="p99", result=1)
 def gam_values(scan, grain_ids=None, threshold_deg=DEFAULT_THRESHOLD_DEG, min_points=DEFAULT_MIN_POINTS, phase=1):
     """GAM (deg): (per_grain, as_map). per_grain[k] belongs to grain k + 1; as_map is NaN outside grains."""
     ids = get_grain_ids(scan, grain_ids, threshold_deg, min_points, phase)

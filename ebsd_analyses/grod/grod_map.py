@@ -27,11 +27,12 @@ NOTES
 
 import numpy as np
 
-from ebsd_analyses.crystal.figures import save_value_map
+from ebsd_analyses.crystal.figures import save_value_map, journal_map
 from ebsd_analyses.crystal.grain_math import get_grain_ids, grain_mean_orientations, DEFAULT_THRESHOLD_DEG, DEFAULT_MIN_POINTS
 from ebsd_analyses.crystal.orientation_math import scan_matrices, symmetry_operators, disorientation_angles
 
 
+@journal_map("GROD (°)", title="GROD", low=0, high="p99")
 def grod_map(scan, grain_ids=None, threshold_deg=DEFAULT_THRESHOLD_DEG, min_points=DEFAULT_MIN_POINTS, phase=1):
     """GROD angle (deg) of every point, (n_rows, n_cols); NaN outside grains."""
     ids = get_grain_ids(scan, grain_ids, threshold_deg, min_points, phase)
